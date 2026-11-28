@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C2244A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cycle">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Cycle Tracker</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow app column (max 560px) with a fixed bottom tab bar, like a phone app. */
+:root{
+  --bg:#FBF6F8; --surface:#FFFFFF; --sunk:#F4ECEF; --ink:#2A1A22; --muted:#75606B; --line:#EADCE2;
+  --period:#C2244A; --period-ink:#FFFFFF; --period-soft:#F7D5DD; --predict:#E58EA3;
+  --fertile:#1D8178; --fertile-soft:#D2EEEA; --ovu:#0E655E; --warn:#A75A00; --warn-soft:#FCEBD5;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#161013; --surface:#20171C; --sunk:#2A1F25; --ink:#F5EAEF; --muted:#B49FAA; --line:#3A2C33;
+  --period:#EE5579; --period-ink:#22070F; --period-soft:#4B1E2A; --predict:#A84A62;
+  --fertile:#4DC3B8; --fertile-soft:#173A37; --ovu:#86DDD4; --warn:#F0B25E; --warn-soft:#3B2A12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161013; --surface:#20171C; --sunk:#2A1F25; --ink:#F5EAEF; --muted:#B49FAA; --line:#3A2C33;
+  --period:#EE5579; --period-ink:#22070F; --period-soft:#4B1E2A; --predict:#A84A62;
+  --fertile:#4DC3B8; --fertile-soft:#173A37; --ovu:#86DDD4; --warn:#F0B25E; --warn-soft:#3B2A12; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.35rem}
+h2{font-size:1.15rem}
+h3{font-size:1rem}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{flex:none}
+.sync{font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok i{background:var(--fertile)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:14px}
+.view{display:flex;flex-direction:column;gap:16px}
+
+button:disabled{opacity:.45;cursor:default}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--fertile);outline-offset:2px}
+.btn-primary{background:var(--period);color:var(--period-ink)}
+.btn-end{background:var(--ink);color:var(--bg)}
+.btn-ghost{background:var(--sunk);color:var(--ink)}
+.btn-link{background:none;color:var(--period);padding:6px 4px;min-height:36px;font-weight:600}
+.btn-danger{background:none;color:var(--period);border:1px solid var(--period)}
+.btn-big{width:100%;font-size:1.05rem;min-height:56px;border-radius:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row > *{min-width:0}
+input[type=date],input[type=number],select{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;max-width:100%}
+input[type=number]{width:90px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 140px;min-width:0}
+.field label{font-size:.8rem;color:var(--muted);font-weight:500}
+.field input{width:100%}
+
+/* Today */
+.hero{align-items:center;text-align:center;gap:10px;padding-top:22px}
+.ring-wrap{position:relative;width:min(250px,72vw);aspect-ratio:1;max-width:100%}
+.ring-wrap svg{width:100%;height:100%;display:block}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:18%}
+.big{font-family:var(--display);font-weight:700;font-size:clamp(2.6rem,13vw,3.4rem);line-height:1;letter-spacing:-.03em}
+.big-sub{font-weight:600;margin-top:4px}
+.big-note{font-size:.8rem;color:var(--muted);margin-top:4px}
+.late .big{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--sunk);font-size:.82rem;font-weight:500}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.chip.fert{background:var(--fertile-soft)}
+.chip.warn{background:var(--warn-soft);color:var(--ink)}
+.action-date{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.action-date input{padding:6px 10px;min-height:38px}
+.nudge{background:var(--warn-soft);border-radius:12px;padding:12px 14px;font-size:.88rem;text-align:left}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--sunk);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font-family:var(--display);font-size:1.5rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat b small{font-family:var(--body);font-size:.8rem;font-weight:500;color:var(--muted);margin-left:3px}
+.stat span{font-size:.78rem;color:var(--muted)}
+
+.upcoming{display:flex;flex-direction:column}
+.up-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.up-row:first-child{border-top:0;padding-top:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.up-row .when{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
+.up-row .when small{display:block;color:var(--muted);font-size:.75rem}
+
+/* Calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-head button{min-height:40px;min-width:44px;padding:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-size:.7rem;text-align:center;color:var(--muted);font-weight:600;padding-bottom:4px;letter-spacing:.04em}
+.day{aspect-ratio:1;max-width:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-variant-numeric:tabular-nums;background:none;color:var(--ink);padding:0;min-height:0;font-weight:500;position:relative;border:2px solid transparent}
+.day.out{visibility:hidden}
+.day.period{background:var(--period);color:var(--period-ink);font-weight:600}
+.day.predicted{border:2px dashed var(--predict);color:var(--ink)}
+.day.fertile{background:var(--fertile-soft)}
+.day.ovulation{background:var(--fertile);color:var(--surface);font-weight:700}
+.day.today::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.day.sel{outline:2px solid var(--ink);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:50%;display:inline-block}
+.sw.p{background:var(--period)} .sw.pr{border:2px dashed var(--predict)} .sw.f{background:var(--fertile-soft);border:1px solid var(--fertile)} .sw.o{background:var(--fertile)}
+.day-detail{background:var(--sunk);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+
+/* Trends */
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .readout{min-height:1.4em;font-size:.85rem;font-variant-numeric:tabular-nums}
+.chart text{font-family:var(--body);font-size:10px;fill:var(--muted)}
+.chart .bar{cursor:pointer}
+.chart .bar.on path{opacity:1}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+
+/* History */
+.hist{display:flex;flex-direction:column}
+.h-item{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:10px}
+.h-item:first-child{border-top:0;padding-top:0}
+.h-main{display:flex;align-items:center;gap:12px}
+.h-bar{width:6px;align-self:stretch;border-radius:3px;background:var(--period);flex:none}
+.h-text{flex:1;min-width:0}
+.h-text b{font-weight:600}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:var(--period);color:var(--period-ink);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.edit-box{background:var(--sunk);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.88rem}
+
+.sample-banner{background:var(--fertile-soft);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.88rem}
+.disclaimer{font-size:.75rem;color:var(--muted);text-align:center;max-width:46ch;margin:0 auto}
+
+/* Tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar nav{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 8px;color:var(--muted);text-decoration:none;font-size:.72rem;font-weight:600;min-height:56px;justify-content:center}
+.tabbar a svg{width:22px;height:22px}
+.tabbar a[aria-current="page"]{color:var(--period)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:30;max-width:calc(100vw - 32px);text-align:center;transition:opacity .2s}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+@media (min-width:600px){main{padding-top:24px}}
+</style>
+</head>
+<body>
+
+<main>
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="var(--line)" stroke-width="4"/><path d="M15 3a12 12 0 0 1 10.4 6" fill="none" stroke="var(--period)" stroke-width="4" stroke-linecap="round"/><circle cx="25" cy="19" r="2.6" fill="var(--fertile)"/></svg>
+      <h1>Cycle Tracker</h1>
+    </div>
+    <div class="sync ok" id="sync"><i></i><span>Saved on this phone</span></div>
+  </header>
+
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <span><b>Sample data.</b> These dates are examples, not yours.</span>
+    <button class="btn-ghost" id="clearSample" type="button">Clear and start my own</button>
+  </div>
+
+  <section class="view" id="view-today"></section>
+  <section class="view" id="view-calendar" hidden></section>
+  <section class="view" id="view-trends" hidden></section>
+  <section class="view" id="view-history" hidden></section>
+
+  <p class="disclaimer">Predictions are estimates based on your logged dates. They are not a form of birth control or medical advice.</p>
+</main>
+
+<div class="tabbar">
+  <nav aria-label="Sections">
+    <a href="#today" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3"/></svg>Today</a>
+    <a href="#calendar" data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</a>
+    <a href="#trends" data-tab="trends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/></svg>Trends</a>
+    <a href="#history" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>History</a>
+  </nav>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- dates (day numbers, UTC-safe) ---------- */
+const DAY = 864e5;
+const pad = n => String(n).padStart(2,"0");
+const RE = /^\d{4}-\d{2}-\d{2}$/;
+const toN = s => { const [y,m,d] = s.split("-").map(Number); return Math.round(Date.UTC(y,m-1,d)/DAY); };
+const toS = n => { const d = new Date(n*DAY); return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()); };
+const todayN = () => { const t = new Date(); return Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/DAY); };
+const fmt = (n, o) => new Date(n*DAY).toLocaleDateString(undefined, Object.assign({timeZone:"UTC",month:"short",day:"numeric"}, o||{}));
+const fmtLong = n => fmt(n,{weekday:"short"});
+const plural = (n, w) => n + " " + w + (Math.abs(n) === 1 ? "" : "s");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2,10);
+
+/* ---------- state & storage ---------- */
+const LS_KEY = "cycle-tracker-v1";
+const DEFAULTS = { cycle: 28, period: 5, luteal: 14 };
+let state = { periods: [], settings: Object.assign({}, DEFAULTS) };
+let sample = null;          // in-memory sample state, never saved
+let ui = { calMonth: null, sel: null, editing: null, confirmDel: null, confirmWipe: false, addOpen: false };
+
+function clean(d){
+  if (!d || !Array.isArray(d.periods)) return null;
+  const periods = d.periods.filter(p => p && RE.test(p.start) && (p.end == null || RE.test(p.end)))
+    .map(p => ({ id: typeof p.id === "string" ? p.id.slice(0,20) : uid(), start: p.start, end: p.end || null }));
+  const s = d.settings || {};
+  const clamp = (v, lo, hi, df) => Number.isFinite(+v) && +v >= lo && +v <= hi ? Math.round(+v) : df;
+  return { periods, settings: { cycle: clamp(s.cycle,18,60,28), period: clamp(s.period,1,14,5), luteal: clamp(s.luteal,9,18,14) } };
+}
+function lsGet(){ try { return clean(JSON.parse(localStorage.getItem(LS_KEY))); } catch(e){ return null; } }
+function lsSet(v){ try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch(e){} }
+const S = () => sample || state;
+
+function persist(){ if (sample) return; lsSet(state); }
+function setSync(){}
+/* ---------- calculations ---------- */
+function compute(){
+  const st = S(), T = todayN(), set = st.settings;
+  const ps = st.periods.map(p => ({ id:p.id, s: toN(p.start), e: p.end ? toN(p.end) : null })).sort((a,b) => a.s - b.s);
+  const cycles = [];
+  for (let i = 0; i < ps.length - 1; i++) cycles.push({ start: ps[i].s, len: ps[i+1].s - ps[i].s, plen: ps[i].e != null ? ps[i].e - ps[i].s + 1 : null });
+  const plens = ps.filter(p => p.e != null).map(p => ({ start: p.s, len: p.e - p.s + 1 }));
+  const recentC = cycles.filter(c => c.len >= 15 && c.len <= 90).slice(-6).map(c => c.len);
+  const recentP = plens.filter(p => p.len <= 15).slice(-6).map(p => p.len);
+  const mean = a => a.reduce((x,y) => x+y, 0) / a.length;
+  const avgCExact = recentC.length ? mean(recentC) : null;
+  const avgC = recentC.length ? Math.round(avgCExact) : set.cycle;
+  const avgP = recentP.length ? Math.round(mean(recentP)) : set.period;
+  const allC = cycles.filter(c => c.len >= 15 && c.len <= 90).map(c => c.len);
+  const out = { T, ps, cycles, plens, avgC, avgP, avgCExact, usingDefaultC: !recentC.length, usingDefaultP: !recentP.length,
+    minC: allC.length ? Math.min(...allC) : null, maxC: allC.length ? Math.max(...allC) : null,
+    spread: recentC.length >= 2 ? Math.max(...recentC) - Math.min(...recentC) : null, luteal: set.luteal };
+  const last = ps[ps.length - 1];
+  out.last = last || null;
+  if (!last) return out;
+  out.active = last.e == null;
+  out.cycleDay = T - last.s + 1;
+  out.nextStart = last.s + avgC;
+  out.until = out.nextStart - T;
+  out.late = !out.active && out.until < 0 ? -out.until : 0;
+  out.ovu = out.nextStart - set.luteal;
+  out.fertStart = out.ovu - 5; out.fertEnd = out.ovu + 1;
+  out.periodLenSoFar = out.active ? T - last.s + 1 : null;
+  // predictions
+  const anchor = out.late ? T + 1 : out.nextStart;
+  out.anchor = anchor;
+  out.preds = [];
+  for (let k = 0; k < 6; k++){
+    const s = anchor + k*avgC;
+    const ov = (k === 0 ? out.nextStart : s) - set.luteal;
+    out.preds.push({ s, e: s + avgP - 1, ov, fs: ov - 5, fe: ov + 1 });
+  }
+  return out;
+}
+
+function dayMap(c){
+  const m = new Map();
+  const put = (n, t) => { const rank = {period:4, predicted:3, ovulation:2, fertile:1}; if (!m.has(n) || rank[t] > rank[m.get(n)]) m.set(n, t); };
+  if (!c.last) return m;
+  const lastEnd = c.active ? c.T : c.last.e;
+  c.preds.forEach(p => {
+    for (let d = p.fs; d <= p.fe; d++) if (d > lastEnd) put(d, d === p.ov ? "ovulation" : "fertile");
+    for (let d = p.s; d <= p.e; d++) if (d > c.T) put(d, "predicted");
+  });
+  if (c.active) for (let d = c.T + 1; d <= c.last.s + c.avgP - 1; d++) put(d, "predicted");
+  c.ps.forEach(p => { const e = p.e != null ? p.e : c.T; for (let d = p.s; d <= e; d++) put(d, "period"); });
+  return m;
+}
+
+/* ---------- mutations ---------- */
+function validate(periods){
+  const ps = periods.map(p => ({ s: toN(p.start), e: p.end ? toN(p.end) : null })).sort((a,b) => a.s - b.s);
+  const T = todayN();
+  for (let i = 0; i < ps.length; i++){
+    const p = ps[i];
+    if (p.s > T) return "A period can't start in the future.";
+    if (p.e != null && p.e < p.s) return "The end date has to be on or after the start date.";
+    if (p.e != null && p.e > T) return "The end date can't be in the future.";
+    if (p.e == null && i < ps.length - 1) return "Only your most recent period can be left open. Add an end date.";
+    if (i < ps.length - 1 && (p.e != null ? p.e : p.s) >= ps[i+1].s) return "Those dates overlap another period you logged.";
+  }
+  return null;
+}
+function commit(next, msg){
+  const err = validate(next);
+  if (err){ toast(err); return false; }
+  S().periods = next;
+  persist(); render(); if (msg) toast(msg);
+  return true;
+}
+function startPeriod(dateS){
+  const c = compute();
+  if (c.active){ toast("Your period is already marked as started."); return; }
+  commit(S().periods.concat([{ id: uid(), start: dateS, end: null }]), "Period started " + fmt(toN(dateS)));
+}
+function endPeriod(dateS){
+  const c = compute();
+  if (!c.active){ toast("There's no period in progress to end."); return; }
+  commit(S().periods.map(p => p.id === c.last.id ? Object.assign({}, p, { end: dateS }) : p), "Period ended " + fmt(toN(dateS)) + " · " + plural(toN(dateS) - c.last.s + 1, "day"));
+}
+
+/* ---------- rendering helpers ---------- */
+function ringSVG(c){
+  const R = 92, C = 2*Math.PI*R, L = c.last ? Math.max(c.avgC, c.cycleDay) : 28;
+  const seg = (a, b, color, w) => {
+    a = Math.max(1, a); b = Math.min(L, b); if (b < a) return "";
+    const len = (b - a + 1)/L*C, off = (a - 1)/L*C;
+    return `<circle cx="110" cy="110" r="${R}" fill="none" stroke="${color}" stroke-width="${w||16}" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 110 110)"/>`;
+  };
+  let s = `<svg viewBox="0 0 220 220" role="img" aria-label="Cycle progress ring"><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--sunk)" stroke-width="16"/>`;
+  if (c.last){
+    const pEnd = c.active ? Math.max(c.cycleDay, c.avgP) : (c.last.e - c.last.s + 1);
+    s += seg(1, pEnd, "var(--period)");
+    const fs = c.fertStart - c.last.s + 1, fe = c.fertEnd - c.last.s + 1, ov = c.ovu - c.last.s + 1;
+    s += seg(fs, fe, "var(--fertile-soft)");
+    s += seg(ov, ov, "var(--fertile)");
+    if (c.late) s += seg(c.avgC + 1, L, "var(--warn)");
+    const day = Math.min(c.cycleDay, L);
+    const ang = ((day - 0.5)/L)*2*Math.PI - Math.PI/2;
+    const x = 110 + R*Math.cos(ang), y = 110 + R*Math.sin(ang);
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="3"/>`;
+  }
+  return s + "</svg>";
+}
+
+function barChart(id, data, opts){
+  // data: [{label, value, detail}]
+  const W = 340, H = 170, ml = 26, mr = 8, mt = 10, mb = 22;
+  const iw = W - ml - mr, ih = H - mt - mb;
+  const step = opts.step;
+  const maxV = Math.max(step*2, Math.ceil((Math.max(...data.map(d => d.value), opts.avg || 0) + 1)/step)*step);
+  const y = v => mt + ih - v/maxV*ih;
+  const bw = Math.min(26, iw/data.length*0.62), gap = iw/data.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria)}">`;
+  for (let v = 0; v <= maxV; v += step){
+    s += `<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${ml-6}" y="${y(v)+3.5}" text-anchor="end">${v}</text>`;
+  }
+  const every = data.length > 8 ? 2 : 1;
+  data.forEach((d, i) => {
+    const cx = ml + gap*i + gap/2, x = cx - bw/2, top = y(d.value), h = mt + ih - top, r = Math.min(4, h/2, bw/2);
+    const path = `M${x},${mt+ih} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${mt+ih} Z`;
+    s += `<g class="bar" data-i="${i}" tabindex="0" role="button" aria-label="${esc(d.detail)}"><rect x="${cx-gap/2}" y="${mt}" width="${gap}" height="${ih}" fill="transparent"/><path d="${path}" fill="${opts.color}" opacity="${i === data.length-1 ? 1 : 0.78}"/></g>`;
+    if (i % every === (data.length - 1) % every) s += `<text x="${cx}" y="${H-6}" text-anchor="middle">${esc(d.label)}</text>`;
+  });
+  if (opts.avg){
+    const ya = y(opts.avg);
+    s += `<line x1="${ml}" x2="${W-mr}" y1="${ya}" y2="${ya}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${W-mr}" y="${ya-5}" text-anchor="end" style="fill:var(--ink);font-weight:600">avg ${opts.avgLabel}</text>`;
+  }
+  s += "</svg>";
+  const last = data[data.length - 1];
+  return `<div class="chart" id="${id}"><p class="readout" data-default="${esc(last.detail)}">${esc(last.detail)}</p>${s}</div>`;
+}
+function wireChart(id, data){
+  const el = $(id); if (!el) return;
+  const out = el.querySelector(".readout");
+  const show = i => { out.textContent = data[i].detail; el.querySelectorAll(".bar").forEach(b => b.querySelector("path").setAttribute("opacity", +b.dataset.i === i ? 1 : 0.45)); };
+  const reset = () => { out.textContent = out.dataset.default; el.querySelectorAll(".bar").forEach(b => b.querySelector("path").setAttribute("opacity", +b.dataset.i === data.length-1 ? 1 : 0.78)); };
+  el.querySelectorAll(".bar").forEach(b => {
+    const i = +b.dataset.i;
+    b.addEventListener("pointerenter", () => show(i));
+    b.addEventListener("click", () => show(i));
+    b.addEventListener("focus", () => show(i));
+  });
+  el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") reset(); });
+}
+
+/* ---------- views ---------- */
+function renderToday(c){
+  const v = $("view-today");
+  const T = c.T;
+  if (!c.last){
+    v.innerHTML = `
+      <div class="card hero">
+        <div class="ring-wrap">${ringSVG(c)}<div class="ring-center"><div class="big-sub">No periods yet</div><div class="big-note">Log one to see predictions</div></div></div>
+        <h2>When did your last period start?</h2>
+        <div class="action-date"><label for="actDate">Date</label><input type="date" id="actDate" value="${toS(T)}" max="${toS(T)}"></div>
+        <button class="btn-primary btn-big" id="actBtn" type="button">Start period</button>
+        <p class="small muted">Have older dates? Add them in <a href="#history" style="color:var(--period)">History</a> for better averages.</p>
+        <button class="btn-link" id="loadSample" type="button">Preview with sample data</button>
+      </div>`;
+    $("actBtn").onclick = () => startPeriod(checkedDate());
+    $("loadSample").onclick = loadSample;
+    return;
+  }
+  let big, sub, note, cls = "";
+  if (c.active){
+    big = "Day " + c.cycleDay; sub = "of your period"; note = "Started " + fmt(c.last.s);
+  } else if (c.late){
+    big = String(c.late); sub = plural(c.late, "day").replace(/^\d+ /, "") + " late"; note = "Expected " + fmt(c.nextStart); cls = "late";
+  } else if (c.until === 0){
+    big = "Today"; sub = "period expected"; note = fmtLong(c.nextStart);
+  } else {
+    big = String(c.until); sub = (c.until === 1 ? "day" : "days") + " until period"; note = "Expected " + fmtLong(c.nextStart);
+  }
+  const chips = [];
+  if (!c.active) chips.push(`<span class="chip num">Cycle day ${c.cycleDay}</span>`);
+  if (T >= c.fertStart && T <= c.fertEnd && !c.active){
+    chips.push(T === c.ovu ? `<span class="chip fert"><i style="background:var(--fertile)"></i>Estimated ovulation today</span>` : `<span class="chip fert"><i style="background:var(--fertile)"></i>Fertile window</span>`);
+  } else if (c.ovu > T){
+    chips.push(`<span class="chip"><i style="background:var(--fertile)"></i>Ovulation in ${plural(c.ovu - T, "day")}</span>`);
+  }
+  if (c.late) chips.push(`<span class="chip warn">Late by ${plural(c.late, "day")}</span>`);
+  chips.push(`<span class="chip num">Avg cycle ${c.avgC} days</span>`);
+  const longActive = c.active && c.cycleDay > 10;
+  v.innerHTML = `
+    <div class="card hero ${cls}">
+      <div class="ring-wrap">${ringSVG(c)}<div class="ring-center"><div class="big num">${esc(big)}</div><div class="big-sub">${esc(sub)}</div><div class="big-note">${esc(note)}</div></div></div>
+      <div class="chips">${chips.join("")}</div>
+      ${longActive ? `<p class="nudge">Your period has been marked as ongoing for ${c.cycleDay} days. If it ended earlier, pick that date below and tap End period.</p>` : ""}
+      <div class="action-date"><label for="actDate">${c.active ? "End date" : "Start date"}</label><input type="date" id="actDate" value="${toS(T)}" max="${toS(T)}" ${c.active ? `min="${toS(c.last.s)}"` : ""}></div>
+      <button class="${c.active ? "btn-end" : "btn-primary"} btn-big" id="actBtn" type="button">${c.active ? "End period" : "Start period"}</button>
+    </div>
+    <div class="card">
+      <h2>Coming up</h2>
+      <div class="upcoming">
+        ${c.active ? `<div class="up-row"><span class="dot" style="background:var(--period)"></span><div>Period likely ends</div><div class="when">${fmt(Math.max(T, c.last.s + c.avgP - 1))}<small>based on ${c.avgP}-day average</small></div></div>` : ""}
+        ${c.fertEnd >= T && !c.active ? `<div class="up-row"><span class="dot" style="background:var(--fertile-soft);border:1px solid var(--fertile)"></span><div>Fertile window</div><div class="when">${fmt(c.fertStart)} – ${fmt(c.fertEnd)}<small>${c.fertStart <= T ? "happening now" : "in " + plural(c.fertStart - T, "day")}</small></div></div>` : ""}
+        ${c.ovu >= T && !c.active ? `<div class="up-row"><span class="dot" style="background:var(--fertile)"></span><div>Estimated ovulation</div><div class="when">${fmtLong(c.ovu)}<small>${c.ovu === T ? "today" : "in " + plural(c.ovu - T, "day")}</small></div></div>` : ""}
+        <div class="up-row"><span class="dot" style="background:var(--period)"></span><div>Next period</div><div class="when">${c.late ? "Any day now" : fmtLong(c.nextStart)}<small>${c.late ? plural(c.late, "day") + " late" : c.until <= 0 ? "today" : "in " + plural(c.until, "day")}</small></div></div>
+        ${c.active ? `<div class="up-row"><span class="dot" style="background:var(--fertile)"></span><div>Estimated ovulation</div><div class="when">${fmtLong(c.ovu)}<small>in ${plural(c.ovu - T, "day")}</small></div></div>` : ""}
+      </div>
+      ${c.usingDefaultC ? `<p class="small muted">Predictions use a ${c.avgC}-day cycle until you log two or more periods.</p>` : ""}
+    </div>`;
+  $("actBtn").onclick = () => c.active ? endPeriod(checkedDate()) : startPeriod(checkedDate());
+}
+function checkedDate(){ const v = $("actDate").value; return RE.test(v) ? v : toS(todayN()); }
+
+function renderCalendar(c){
+  const v = $("view-calendar");
+  const T = c.T;
+  if (ui.calMonth == null){ const d = new Date(T*DAY); ui.calMonth = { y: d.getUTCFullYear(), m: d.getUTCMonth() }; }
+  const { y, m } = ui.calMonth;
+  const first = Math.round(Date.UTC(y, m, 1)/DAY);
+  const daysIn = new Date(Date.UTC(y, m+1, 0)).getUTCDate();
+  const lead = new Date(first*DAY).getUTCDay();
+  const map = dayMap(c);
+  const title = new Date(first*DAY).toLocaleDateString(undefined, { timeZone:"UTC", month:"long", year:"numeric" });
+  const dows = Array.from({length:7}, (_, i) => new Date(Date.UTC(2023,0,1+i)).toLocaleDateString(undefined,{timeZone:"UTC",weekday:"narrow"}));
+  let cells = dows.map(d => `<div class="dow">${esc(d)}</div>`).join("");
+  for (let i = 0; i < lead; i++) cells += `<span class="day out"></span>`;
+  for (let d = 1; d <= daysIn; d++){
+    const n = first + d - 1, t = map.get(n) || "";
+    const cls = ["day", t, n === T ? "today" : "", n === ui.sel ? "sel" : ""].join(" ");
+    const labels = { period: "period", predicted: "predicted period", fertile: "fertile window", ovulation: "estimated ovulation" };
+    cells += `<button type="button" class="${cls}" data-n="${n}" aria-label="${esc(fmtLong(n) + (t ? ", " + labels[t] : ""))}">${d}</button>`;
+  }
+  v.innerHTML = `
+    <div class="card">
+      <div class="cal-head">
+        <button class="btn-ghost" id="calPrev" type="button" aria-label="Previous month">‹</button>
+        <h2 id="calTitle">${esc(title)}</h2>
+        <button class="btn-ghost" id="calNext" type="button" aria-label="Next month">›</button>
+      </div>
+      <div class="cal-grid">${cells}</div>
+      <div class="legend"><span><i class="sw p"></i>Period</span><span><i class="sw pr"></i>Predicted period</span><span><i class="sw f"></i>Fertile window</span><span><i class="sw o"></i>Ovulation (est.)</span></div>
+      <div id="dayDetail"></div>
+      <div class="row"><button class="btn-link" id="calToday" type="button">Jump to today</button></div>
+    </div>`;
+  $("calPrev").onclick = () => { ui.calMonth = m === 0 ? { y: y-1, m: 11 } : { y, m: m-1 }; renderCalendar(compute()); };
+  $("calNext").onclick = () => { ui.calMonth = m === 11 ? { y: y+1, m: 0 } : { y, m: m+1 }; renderCalendar(compute()); };
+  $("calToday").onclick = () => { ui.calMonth = null; ui.sel = T; renderCalendar(compute()); };
+  v.querySelectorAll(".day[data-n]").forEach(b => b.onclick = () => { ui.sel = +b.dataset.n; renderCalendar(compute()); });
+  renderDayDetail(c, map);
+}
+function renderDayDetail(c, map){
+  const box = $("dayDetail");
+  const n = ui.sel; if (n == null){ box.innerHTML = `<p class="small muted">Tap a day to see details or log a period on it.</p>`; return; }
+  const T = c.T, t = map.get(n);
+  let desc = "Nothing logged or predicted.";
+  const inP = c.ps.find(p => n >= p.s && n <= (p.e != null ? p.e : T));
+  if (inP) desc = `Period day ${n - inP.s + 1}${inP.e == null ? " (ongoing)" : " of " + (inP.e - inP.s + 1)}.`;
+  else if (t === "predicted") desc = "Predicted period day.";
+  else if (t === "ovulation") desc = "Estimated ovulation day. Highest chance of pregnancy.";
+  else if (t === "fertile") desc = "In the estimated fertile window.";
+  else if (c.last && n >= c.last.s){
+    const cd = n - c.last.s + 1; if (cd <= c.avgC) desc = `Cycle day ${cd}.`;
+  }
+  const btns = [];
+  if (n <= T && !inP){
+    if (!c.last || (!c.active && n > c.last.e)) btns.push(`<button class="btn-primary" type="button" data-act="start">Start period on ${fmt(n)}</button>`);
+  }
+  if (c.active && n >= c.last.s && n <= T) btns.push(`<button class="btn-end" type="button" data-act="end">End period on ${fmt(n)}</button>`);
+  if (inP) btns.push(`<button class="btn-ghost" type="button" data-act="edit">Edit this period</button>`);
+  if (n <= T && !inP && c.last && n < c.last.s) btns.push(`<button class="btn-ghost" type="button" data-act="past">Add a past period here</button>`);
+  box.innerHTML = `<div class="day-detail"><div><div class="label">${esc(fmt(n,{weekday:"long",year:"numeric"}))}${n === T ? " · Today" : ""}</div><p>${esc(desc)}</p></div>${btns.length ? `<div class="row">${btns.join("")}</div>` : ""}</div>`;
+  box.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === "start") startPeriod(toS(n));
+    else if (a === "end") endPeriod(toS(n));
+    else if (a === "edit"){ ui.editing = inP.id; location.hash = "history"; }
+    else if (a === "past"){ ui.addOpen = true; ui.addStart = toS(n); location.hash = "history"; }
+  });
+}
+
+function renderTrends(c){
+  const v = $("view-trends");
+  if (c.ps.length < 2){
+    v.innerHTML = `<div class="card"><h2>Trends</h2><p class="muted">Log at least two periods to see how long your cycles run and how they change over time.</p>
+      ${c.plens.length ? `<div class="grid2"><div class="stat"><b>${c.avgP}<small>days</small></b><span>Average period length</span></div></div>` : ""}</div>`;
+    return;
+  }
+  const cyc = c.cycles.slice(-12);
+  const cData = cyc.map(x => ({ label: fmt(x.start,{day:undefined,month:"short"}), value: x.len, detail: `Cycle starting ${fmt(x.start,{year:"numeric"})} · ${x.len} days` }));
+  const pl = c.plens.slice(-12);
+  const pData = pl.map(x => ({ label: fmt(x.start,{day:undefined,month:"short"}), value: x.len, detail: `Period starting ${fmt(x.start,{year:"numeric"})} · ${plural(x.len,"day")}` }));
+  let reg = "—", regNote = "Needs 2+ cycles";
+  if (c.spread != null){ reg = c.spread <= 7 ? "Regular" : c.spread <= 9 ? "Somewhat irregular" : "Irregular"; regNote = `Recent cycles vary by ${plural(c.spread,"day")}`; }
+  const rows = c.ps.slice().reverse().map((p, i, arr) => {
+    const next = c.ps[c.ps.length - i];
+    return `<tr><td>${fmt(p.s,{year:"numeric"})}</td><td>${p.e != null ? fmt(p.e) : "Ongoing"}</td><td>${p.e != null ? p.e - p.s + 1 : c.T - p.s + 1}</td><td>${next ? next.s - p.s : "—"}</td><td>${next ? fmt(next.s - c.luteal) : fmt(c.ovu)}</td></tr>`;
+  }).join("");
+  v.innerHTML = `
+    <div class="card">
+      <h2>Your averages</h2>
+      <div class="grid2">
+        <div class="stat"><b>${c.avgCExact != null ? (Math.round(c.avgCExact*10)/10) : c.avgC}<small>days</small></b><span>Average cycle (last ${Math.min(6, c.cycles.length)})</span></div>
+        <div class="stat"><b>${c.avgP}<small>days</small></b><span>Average period length</span></div>
+        <div class="stat"><b>${c.minC ?? "—"}–${c.maxC ?? "—"}<small>days</small></b><span>Shortest to longest cycle</span></div>
+        <div class="stat"><b style="font-size:1.15rem">${esc(reg)}</b><span>${esc(regNote)}</span></div>
+      </div>
+    </div>
+    <div class="card"><div><h2>Cycle length</h2><p class="small muted">Days from one period start to the next. Tap a bar.</p></div>${barChart("chC", cData, { step: 7, color: "var(--period)", avg: c.avgCExact, avgLabel: Math.round(c.avgCExact*10)/10, aria: "Cycle length per cycle" })}</div>
+    ${pData.length ? `<div class="card"><div><h2>Period length</h2><p class="small muted">How many days each period lasted.</p></div>${barChart("chP", pData, { step: 2, color: "var(--predict)", avg: c.usingDefaultP ? null : c.plens.slice(-6).reduce((a,b)=>a+b.len,0)/Math.min(6,c.plens.length), avgLabel: c.avgP, aria: "Period length per period" })}</div>` : ""}
+    <div class="card"><h2>Every period</h2><div class="table-wrap"><table><thead><tr><th>Started</th><th>Ended</th><th>Days</th><th>Cycle</th><th>Ovulation est.</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  wireChart("chC", cData); if (pData.length) wireChart("chP", pData);
+}
+
+function renderHistory(c){
+  const v = $("view-history");
+  const T = c.T, st = S();
+  const items = c.ps.slice().reverse().map((p, i) => {
+    const next = c.ps[c.ps.length - i];
+    const isLast = i === 0;
+    const len = (p.e != null ? p.e : T) - p.s + 1;
+    const editing = ui.editing === p.id;
+    return `<div class="h-item">
+      <div class="h-main">
+        <span class="h-bar"></span>
+        <div class="h-text"><b>${fmt(p.s,{year:"numeric"})} – ${p.e != null ? fmt(p.e) : "now"}</b>${p.e == null ? `<span class="badge">Ongoing</span>` : ""}
+          <div class="small muted num">${plural(len,"day")}${next ? " · cycle " + plural(next.s - p.s, "day") : ""}</div></div>
+        ${editing ? "" : `<button class="btn-ghost" type="button" data-edit="${esc(p.id)}">Edit</button>`}
+      </div>
+      ${editing ? `<div class="edit-box">
+        <div class="row"><div class="field"><label for="eS">Start</label><input type="date" id="eS" value="${toS(p.s)}" max="${toS(T)}"></div>
+        <div class="field"><label for="eE">End${isLast ? " (leave blank if ongoing)" : ""}</label><input type="date" id="eE" value="${p.e != null ? toS(p.e) : ""}" max="${toS(T)}"></div></div>
+        ${ui.confirmDel === p.id
+          ? `<div class="confirm"><span>Delete this period?</span><button class="btn-danger" type="button" data-delyes="${esc(p.id)}">Delete</button><button class="btn-ghost" type="button" data-cancel>Keep it</button></div>`
+          : `<div class="row"><button class="btn-primary" type="button" data-save="${esc(p.id)}">Save</button><button class="btn-ghost" type="button" data-cancel>Cancel</button><button class="btn-link" type="button" data-del="${esc(p.id)}" style="margin-left:auto">Delete</button></div>`}
+      </div>` : ""}
+    </div>`;
+  }).join("");
+  const s = st.settings;
+  v.innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2>Logged periods</h2><button class="btn-ghost" type="button" id="addToggle">${ui.addOpen ? "Close" : "Add past period"}</button></div>
+      ${ui.addOpen ? `<div class="edit-box">
+        <div class="row"><div class="field"><label for="aS">Start</label><input type="date" id="aS" value="${esc(ui.addStart || "")}" max="${toS(T)}"></div>
+        <div class="field"><label for="aE">End</label><input type="date" id="aE" max="${toS(T)}"></div></div>
+        <div class="row"><button class="btn-primary" type="button" id="addSave">Add period</button><span class="small muted">Leave End blank only if it's still going.</span></div>
+      </div>` : ""}
+      ${items ? `<div class="hist">${items}</div>` : `<p class="muted">No periods logged yet. Add the start and end dates of your recent periods to build your averages.</p>`}
+    </div>
+    <div class="card">
+      <h2>Prediction settings</h2>
+      <p class="small muted">Used until you have enough history. Your logged averages take over after two periods.</p>
+      <div class="row">
+        <div class="field"><label for="sC">Typical cycle (days)</label><input type="number" id="sC" min="18" max="60" value="${s.cycle}" inputmode="numeric"></div>
+        <div class="field"><label for="sP">Typical period (days)</label><input type="number" id="sP" min="1" max="14" value="${s.period}" inputmode="numeric"></div>
+        <div class="field"><label for="sL">Days from ovulation to period</label><input type="number" id="sL" min="9" max="18" value="${s.luteal}" inputmode="numeric"></div>
+      </div>
+      <div class="row"><button class="btn-ghost" type="button" id="saveSet">Save settings</button></div>
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="small muted">Your dates live only on this device. Download a backup now and then, and use it to restore on a new phone or browser.</p>
+      <div class="row"><button class="btn-ghost" type="button" id="exportBtn" ${sample || !st.periods.length ? "disabled" : ""}>Download backup</button>
+      <label class="btn btn-ghost" for="importFile" style="margin:0">Restore from backup</label><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+      ${ui.confirmImport ? `<div class="confirm"><span>Replace your ${plural(state.periods.length,"logged period")} with the ${plural(ui.confirmImport.periods.length,"period")} in this backup?</span><button class="btn-danger" type="button" id="impYes">Replace</button><button class="btn-ghost" type="button" id="impNo">Cancel</button></div>` : ""}
+    </div>
+    ${!sample && st.periods.length ? `<div class="card"><h3>Erase data</h3>
+      ${ui.confirmWipe ? `<div class="confirm"><span>Erase every logged period? This can't be undone.</span><button class="btn-danger" type="button" id="wipeYes">Erase everything</button><button class="btn-ghost" type="button" id="wipeNo">Cancel</button></div>`
+      : `<div class="row"><button class="btn-link" type="button" id="wipe">Erase all my data</button></div>`}</div>` : ""}`;
+
+  $("addToggle").onclick = () => { ui.addOpen = !ui.addOpen; ui.addStart = ""; renderHistory(compute()); };
+  if (ui.addOpen) $("addSave").onclick = () => {
+    const a = $("aS").value, e = $("aE").value;
+    if (!RE.test(a)){ toast("Pick a start date."); return; }
+    if (commit(S().periods.concat([{ id: uid(), start: a, end: RE.test(e) ? e : null }]), "Period added")){ ui.addOpen = false; ui.addStart = ""; render(); }
+  };
+  v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { ui.editing = b.dataset.edit; ui.confirmDel = null; renderHistory(compute()); });
+  v.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => { ui.editing = null; ui.confirmDel = null; renderHistory(compute()); });
+  v.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { ui.confirmDel = b.dataset.del; renderHistory(compute()); });
+  v.querySelectorAll("[data-delyes]").forEach(b => b.onclick = () => { const id = b.dataset.delyes; ui.editing = null; ui.confirmDel = null; commit(S().periods.filter(p => p.id !== id), "Period deleted"); });
+  v.querySelectorAll("[data-save]").forEach(b => b.onclick = () => {
+    const id = b.dataset.save, a = $("eS").value, e = $("eE").value;
+    if (!RE.test(a)){ toast("Pick a start date."); return; }
+    if (commit(S().periods.map(p => p.id === id ? { id, start: a, end: RE.test(e) ? e : null } : p), "Saved")){ ui.editing = null; render(); }
+  });
+  $("saveSet").onclick = () => {
+    const cl = clean({ periods: [], settings: { cycle: $("sC").value, period: $("sP").value, luteal: $("sL").value } }).settings;
+    S().settings = cl; persist(); render(); toast("Settings saved");
+  };
+  $("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: "cycle-tracker", version: 1, exported: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cycle-backup-" + toS(todayN()) + ".json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Backup downloaded");
+  };
+  $("importFile").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      let d = null; try { d = clean(JSON.parse(r.result)); } catch(err) {}
+      if (!d || validate(d.periods)){ toast("That file isn't a valid Cycle Tracker backup."); return; }
+      if (!state.periods.length){ sample = null; state = d; persist(); render(); toast("Backup restored"); }
+      else { ui.confirmImport = d; renderHistory(compute()); }
+    };
+    r.readAsText(f);
+  };
+  if ($("impYes")) $("impYes").onclick = () => { sample = null; state = ui.confirmImport; ui.confirmImport = null; persist(); render(); toast("Backup restored"); };
+  if ($("impNo")) $("impNo").onclick = () => { ui.confirmImport = null; renderHistory(compute()); };
+  if ($("wipe")) $("wipe").onclick = () => { ui.confirmWipe = true; renderHistory(compute()); };
+  if ($("wipeNo")) $("wipeNo").onclick = () => { ui.confirmWipe = false; renderHistory(compute()); };
+  if ($("wipeYes")) $("wipeYes").onclick = () => { ui.confirmWipe = false; state.periods = []; persist(); render(); toast("All periods erased"); };
+}
+
+/* ---------- sample ---------- */
+function loadSample(){
+  const T = todayN(), cyc = [29,27,30,28,31,28], len = [5,6,5,4,5,6,5];
+  let s = T - 12; const starts = [s];
+  for (let i = cyc.length - 1; i >= 0; i--){ s -= cyc[i]; starts.unshift(s); }
+  sample = { periods: starts.map((st, i) => ({ id: "ex" + i, start: toS(st), end: toS(st + len[i] - 1) })), settings: Object.assign({}, DEFAULTS) };
+  render(); toast("Showing sample data");
+}
+
+/* ---------- shell ---------- */
+let toastTimer;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2600); }
+
+const TABS = ["today","calendar","trends","history"];
+function currentTab(){ const h = location.hash.slice(1); return TABS.includes(h) ? h : "today"; }
+function render(){
+  const c = compute();
+  $("sampleBanner").hidden = !sample;
+  const tab = currentTab();
+  TABS.forEach(t => { $("view-" + t).hidden = t !== tab; });
+  document.querySelectorAll(".tabbar a").forEach(a => { if (a.dataset.tab === tab) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  if (tab === "today") renderToday(c);
+  else if (tab === "calendar") renderCalendar(c);
+  else if (tab === "trends") renderTrends(c);
+  else renderHistory(c);
+}
+window.addEventListener("hashchange", () => { window.scrollTo(0,0); render(); });
+$("clearSample").onclick = () => { sample = null; render(); toast("Sample cleared"); };
+// refresh "today" when the app is reopened on a new day
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+const saved = lsGet(); if (saved) state = saved;
+render();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+
+</body>
+</html>
